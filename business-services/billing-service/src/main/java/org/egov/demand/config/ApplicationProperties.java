@@ -98,6 +98,12 @@ public class ApplicationProperties {
 
 	@Value("${kafka.topics.update.demand}")
 	private String updateDemandTopic;
+
+	@Value("${kafka.topics.save.demand.event}")
+	private String saveDemandEventTopic;
+
+	@Value("${kafka.topics.update.demand.event}")
+	private String updateDemandEventTopic;
 	
 	@Value("${kafka.topics.receipt.update.demand}")
 	private String updateDemandFromReceipt;
