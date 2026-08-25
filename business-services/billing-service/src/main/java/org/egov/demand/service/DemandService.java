@@ -170,6 +170,17 @@ public class DemandService {
 		}
 
 		save(new DemandRequest(requestInfo, demandsToBeCreated));
+
+		/*
+		 * Publish the created demands to the outbound analytics event topic
+		 * (save-demand-event) consumed by ClickHouse. This is a separate topic that
+		 * billing does NOT consume, so it does not trigger the save-demand consumer and
+		 * cannot cause a re-save/duplicate-insert loop. DB persistence above is untouched.
+		 */
+		if (!CollectionUtils.isEmpty(demandsToBeCreated))
+			producer.push(applicationProperties.getSaveDemandEventTopic(),
+					new DemandRequest(requestInfo, demandsToBeCreated));
+
 		if (!CollectionUtils.isEmpty(amendmentUpdates))
 			amendmentRepository.updateAmendment(amendmentUpdates);
 
@@ -369,6 +380,18 @@ public class DemandService {
 
 	public void update(DemandRequest demandRequest, PaymentBackUpdateAudit paymentBackUpdateAudit) {
 		demandRepository.update(demandRequest, paymentBackUpdateAudit);
+
+		/*
+		 * Publish updated demands to the outbound analytics event topic
+		 * (update-demand-event) consumed by ClickHouse. This is the single choke point for
+		 * all persisted updates - REST updates, advance-apportion updates and the payment
+		 * back-update (paymentBackUpdateAudit != null) - so the corrected collectionAmount
+		 * flows to ClickHouse. Separate topic from the internal update-demand, so billing
+		 * does NOT re-consume it (no loop). DB persistence above is untouched.
+		 */
+		if (!CollectionUtils.isEmpty(demandRequest.getDemands()))
+			producer.push(applicationProperties.getUpdateDemandEventTopic(), demandRequest);
+
 	}
 
 	/**

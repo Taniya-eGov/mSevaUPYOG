@@ -349,6 +349,23 @@ public class PaymentService {
 		String key = paymentRequest.getPayment().getMobileNumber() + paymentRequest.getPayment().getId();
 		producer.producer(applicationProperties.getCreatePaymentTopicName(), key ,paymentRequest);
 
+		/*
+		 * Publish the bill(s) saved into egcl_bill to the outbound analytics topic
+		 * (save-bill-event) consumed by ClickHouse. The bill is owned by collection at
+		 * payment time (egcl_bill), so the bill event is emitted here, not from billing.
+		*/
+		List<Bill> savedBills = new ArrayList<>();
+		payment.getPaymentDetails().forEach(pd -> {
+			if (pd.getBill() != null)
+				savedBills.add(pd.getBill());
+		});
+		if (!savedBills.isEmpty()) {
+			Map<String, Object> billEvent = new HashMap<>();
+			billEvent.put("RequestInfo", paymentRequest.getRequestInfo());
+			billEvent.put("Bills", savedBills);
+			producer.producer(applicationProperties.getSaveBillEventTopic(), key, billEvent);
+		}
+
 		return payment;
 	}
 

@@ -214,6 +214,9 @@ public class ApplicationProperties {
     
     @Value("${kafka.topics.payment.create.key}")
     private String createPaymentTopicKey;
+
+    @Value("${kafka.topics.save.bill.event}")
+    private String saveBillEventTopic;
     
     @Value("${collection.payments.search.paginate}")
     private boolean paymentsSearchPaginationEnabled;
